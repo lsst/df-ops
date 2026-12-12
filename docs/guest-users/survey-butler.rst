@@ -5,7 +5,7 @@ Other Imaging Survey Data *(Beta)*
 To support multi-survey science within the Rubin USDF environment,
 a Butler repository has been deployed at the USDF serving coadds
 from surveys other than Rubin
--- currently **DES DR2**, **Euclid Q1** and the **DESI Legacy Survey** (DR9 north and DR10
+-- currently **DES DR2**, **Euclid** (DR1 and Q1) and the **DESI Legacy Survey** (DR9 north and DR10
 south) -- through the standard ``lsst.daf.butler``
 API, so you can use them next to DP2 in the same RSP kernel. The files are
 read in place from their copies on USDF storage; nothing is copied into the
@@ -34,6 +34,13 @@ Available Imaging Data Sets
      - ``des_dr2_tiles_v1``
      - ``g r i z y``
      - 10,169 tiles, ~5,000 deg² of the southern sky; 0.263″ pixels
+   * - Euclid DR1
+     - ``euclid_tile_coadd``
+     - ``Euclid/DR1/tile_coadds``
+     - ``euclid_mer_tiles_v1``
+     - ``I_E Y_E J_E H_E``
+     - 10,814 MER tiles: ~1,900 deg² of the wide survey (DR1-Foundation) plus
+       1,443 deep tiles (IDs 101…) in the deep fields; 0.1″ pixels
    * - Euclid Q1
      - ``euclid_tile_coadd``
      - ``Euclid/Q1/tile_coadds``
@@ -62,6 +69,12 @@ Available Imaging Data Sets
   grid**, in separate RUNs. About 16% of north bricks (mostly at Dec 25-35°
   and near the equator) also have a south coadd, so the same brick and band can exist in both (see `Things to
   know`_).
+- **Euclid DR1 and Q1 likewise share one dataset type and the MER tiling**:
+  a Q1 tile that DR1 re-processed is the same tile and band in both RUNs.
+  DR1's deep fields also have deep tiles (about ten times the exposure),
+  which overlap the wide ones; ``butler_surveys.tutorial.euclid_ref`` prefers
+  a deep tile where one covers the position, and takes ``release="dr1"``
+  (the default) or ``"q1"``.
 - DES and DESI Legacy Survey bands are lowercase (``y``, as in DP2). Euclid bands
   carry an ``_E`` suffix: ``Y_E`` is Euclid's Y, not LSST's ``y``. Legacy
   Survey north's g, r and z are BASS and MzLS filters, not DECam's; south is
@@ -137,6 +150,7 @@ collections you will use**:
        writeable=False,
        collections=[
            "DES/DR2/tile_coadds",
+           "Euclid/DR1/tile_coadds",
            "Euclid/Q1/tile_coadds",
            "LegacySurvey/DR9/north/brick_coadds",
            "LegacySurvey/DR10/south/brick_coadds",
@@ -144,7 +158,8 @@ collections you will use**:
    )
 
 ``GuardedButler`` is a drop-in wrapper around ``Butler``. It refuses a lookup
-by data ID that matches in both DESI Legacy Survey releases, and it re-infers the
+by data ID that matches in both releases of the DESI Legacy Survey or of
+Euclid, and it re-infers the
 default data ID when a call names its own ``collections=`` (see `Things to
 know`_); a bare ``Butler`` gets both of these silently wrong.
 
@@ -316,7 +331,14 @@ Things to know
   published, in ``euclid_tile_flag``.
 - **Euclid coverage:** 12 of Euclid Q1's 1,402 MER tile-bands are not in
   ``euclid_tile_coadd``, because one of their files is incomplete on the
-  USDF copy.
+  USDF copy. For DR1, only the official mosaic of each tile and band is
+  served, not DR1's single-pass "deep visit" mosaics: some wide tiles in the
+  deep fields have no official mosaic (their sky is on DR1's deep tiles), and
+  60 EDF-N tile-bands where several mosaics carry the official label are not
+  served. About 4 deg² at the edges of the Fornax deep field (EDF-F) is in Q1
+  only: there ``euclid_ref`` returns ``None`` for DR1; ask for
+  ``release="q1"``. One DR1 tile-band does not read: tile 102020554, band
+  ``I_E``, whose PSF file is truncated in Euclid's public copy.
 
 For your agent
 ==============
@@ -340,7 +362,7 @@ Tutorial
 ========
 
 A step-by-step notebook, ``butler_tutorial.ipynb``, is in the shared folder's ``doc/``:
-DP2, DES DR2, Euclid Q1 and the DESI Legacy Survey side by side -- coverage,
+DP2, DES DR2, Euclid (DR1 and Q1) and the DESI Legacy Survey side by side -- coverage,
 cutouts, ``ExposureF``\ s, ``SourceDetectionTask``, several surveys on one
 pixel grid, color images from Euclid and from DESI Legacy Survey DR10 south, and
 the two DESI Legacy Survey releases side by side.
@@ -354,7 +376,7 @@ Acknowledging the data
 ======================
 
 If you publish results that use these data, acknowledge and cite each survey
-you used, as its team asks (checked 2026-11-10; follow the linked pages if
+you used, as its team asks (checked 2026-11-10, Euclid DR1 2026-12-12; follow the linked pages if
 they have changed):
 
 - **DES DR2:** the acknowledgement on the DES `Data Access
@@ -364,6 +386,13 @@ they have changed):
   <https://doi.org/10.3847/1538-4365/ac00b3>`__, with the pipeline and camera
   papers listed on that page where relevant. *Note that the DES PSFs served here are
   not a DES product.*
+- **Euclid DR1:** ESA's `DR1 credits <https://www.cosmos.esa.int/web/euclid/dr1-data-credits>`__
+  page asks for the statement "This work has made use of the Euclid DR1 data
+  from the Euclid mission of the European Space Agency (ESA), 2026,
+  https://doi.org/10.57780/esa-d079c51", with that DOI also cited in the
+  text, and for citations of the `DR1 papers
+  <https://www.cosmos.esa.int/web/euclid/dr1-papers>`__ that describe the
+  products you used. DR1 data are licensed CC BY-NC 3.0 IGO.
 - **Euclid Q1:** ESA's `Q1 credits <https://www.cosmos.esa.int/web/euclid/q1-data-credits>`__
   page requires the statement "This work has made use of the Euclid Q1 data
   from the Euclid mission of the European Space Agency (ESA), 2025,
