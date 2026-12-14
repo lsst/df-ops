@@ -99,9 +99,17 @@ Set up prompt repo
 
    Then one way to test the connection is ``psql "host=127.0.0.1 port=5432 user=prompt_pub dbname=prompt"``.
 
-6. Obtain a template prompt butler config yaml from phalanx ``applications/butler/templates/configmap-private.yaml``, at RSP supply a temporary ``~/.lsst/db-auth.yaml`` locally, and create a butler repo by ``butler create repo --seed-config prompt.yaml`` where a direct IP, not the read pool, to the postgres is given.
+6. Run ``lsst.prompt_publication_service.scripts.initialize_google_repo`` at the Google RSP to set up the ``prompt`` repo where datasets will be published at Google.
 
-7. Run ``lsst.prompt_publication_service.scripts.initialize_google_repo`` to finish initializing the butler repo from ``prompt_prep`` to ``prompt``. Creation of temporary tables in the database is needed.
+   .. code-block:: shell
+
+       git checkout https://github.com/lsst-dm/prompt_publication_service.git
+       cd prompt_publication_service
+       # Set up the LSST stack.  (Note: uv does not work here, because the setup script needs packages only shipped as part of the stack.)
+       setup lsst_distrib
+       setup -k -r .
+
+       python -m lsst.prompt_publication_service.scripts.initialize_google_repo dp2 postgresql://ALLOYDB_USERNAME@ALLOYDB_MASTER_IP:5432/prompt SCHEMA_NAME
 
 Set up state database
 ----------------------
@@ -124,13 +132,13 @@ Its schema can created via Alembic migration.
 
    .. code-block:: shell
 
-      PYTHONPATH=python uv run alembic -x database_url="postgresql://<user>:<password>@<host>:<port>/<dbname>" upgrade head
+      uv run alembic -x database_url="postgresql://<user>:<password>@<host>:<port>/<dbname>" upgrade head
 
 4. Verify the migration applied, either via Alembic:
 
    .. code-block:: shell
 
-      PYTHONPATH=python uv run alembic -x database_url="postgresql://<user>:<password>@<host>:<port>/<dbname>" current
+      uv run alembic -x database_url="postgresql://<user>:<password>@<host>:<port>/<dbname>" current
 
    which should report ``b59eced2ad76 (head)``, or directly in Postgres:
 
