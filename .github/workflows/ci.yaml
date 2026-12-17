@@ -38,6 +38,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Full history is needed for the per-page "last updated" dates.
+          fetch-depth: 0
 
       - name: Run tox
         uses: lsst-sqre/run-tox@v1
